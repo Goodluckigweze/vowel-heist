@@ -115,7 +115,7 @@ function renderHowTo(game) {
     'Read the clue and look at the word’s skeleton — consonants stay, vowels are blanks.',
     'Click a blank, then click a vowel — or just type A E I O U.',
     'A right vowel locks in green. A wrong vowel costs one nerve — and the plant vowel is always wrong.',
-    'HINT reveals a vowel (−30 points). SKIP reveals the word (−1 nerve).',
+    'HINT reveals one vowel at random (−30 points, −1 nerve). SKIP reveals the word (−1 nerve).',
     `Solve all ${WORDS_PER_ROUND} words before your 3 nerves run out. Faster is worth more.`,
   ];
   lines.forEach((line) => steps.appendChild(el('li', null, line)));
@@ -202,7 +202,7 @@ function renderPlay(game) {
   screen.appendChild(message);
 
   const actions = el('div', 'action-row');
-  actions.appendChild(button('HINT  (−30)', 'action-button', () => useHint(game), game.wordDone));
+  actions.appendChild(button('HINT  (−30 · −1 ♥)', 'action-button', () => useHint(game), game.wordDone));
   actions.appendChild(button('SKIP  (−1 ♥)', 'action-button', () => skipWord(game), game.wordDone));
   if (game.wordDone) {
     const nextLabel = game.wordIndex + 1 >= WORDS_PER_ROUND ? 'SEE THE RESULT →' : 'NEXT WORD →';
