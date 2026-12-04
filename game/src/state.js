@@ -212,21 +212,47 @@ export function clearSlot(game) {
   if (game.onChange) game.onChange();
 }
 
-/** A hint reveals one blank's true vowel for points (never a nerve). */
+/**
+ * A hint reveals one blank's true vowel — a RANDOM open blank, never the
+ * first by design — for points and a nerve. The rival dies only when the
+ * hint happens to land on a slot where the true word and its rival differ,
+ * so a hint no longer settles the word by itself: the ransom note is still
+ * the tiebreaker you can trust. And the nerve is the price that kills
+ * hint-first play as a strategy: three hints in a round get you caught,
+ * the same as three wrong vowels, so no one can buy their way through a
+ * round one hint per word. A hint is still worth it when you are stuck:
+ * it costs what one wrong guess costs, but locks in a true vowel that
+ * probably resolves the pair.
+ */
 export function useHint(game) {
   if (game.screen !== SCREEN_PLAY || game.wordDone) return;
-  const open = game.slots.findIndex((slot) => slot.given === null && !slot.locked);
-  if (open === -1) return;
-  const answer = currentEntry(game).word[open];
+  const open = game.slots
+    .map((slot, i) => (slot.given === null && !slot.locked ? i : -1))
+    .filter((i) => i >= 0);
+  if (open.length === 0) return;
+  // A seeded pick, so the same round always deals the same hint: a fresh
+  // generator on its own offset, never the round's dealing stream.
+  const rng = makeRng(game.seed + 997 + game.wordIndex * 37 + game.hintsUsed * 11);
+  const pick = open[Math.floor(rng() * open.length)];
+  const answer = currentEntry(game).word[pick];
   const tileIndex = game.tray.findIndex((tile) => !tile.used && tile.letter === answer);
   if (tileIndex !== -1) game.tray[tileIndex].used = true;
-  game.slots[open].placed = answer;
-  game.slots[open].locked = true;
+  game.slots[pick].placed = answer;
+  game.slots[pick].locked = true;
+  // A hint locks its slot the way a right placement does, so the selection
+  // moves on when the hint took the selected blank — otherwise the
+  // keyboard would sit on a locked tile and typing would do nothing.
+  if (game.selectedSlot === pick) game.selectedSlot = nextBlankSlot(game, pick);
   game.score = Math.max(0, game.score - HINT_COST);
   game.hintsUsed += 1;
-  announce(game, `Hint: slot ${open + 1} is ${answer}. −${HINT_COST} points.`, 'info');
+  announce(game, `Hint: slot ${pick + 1} is ${answer}. −${HINT_COST} points, −1 nerve.`, 'info');
   if (wordIsFilled(game)) judgeWord(game);
   else if (game.onChange) game.onChange();
+  // The nerve is the hint's price, paid after the vowel lands — the same
+  // order as a skip or a timeout (reveal, then the nerve), so spending
+  // your last nerve on a hint gets you caught.
+  loseNerve(game, null);
+  if (game.screen === SCREEN_PLAY && game.onChange) game.onChange();
 }
 
 /** Give up on the word: it is revealed, a nerve is lost, and play moves on. */
