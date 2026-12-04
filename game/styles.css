@@ -141,7 +141,7 @@ body {
 
 /* ---------- how-to screen ---------- */
 
-.twist-box, .how-box {
+.twist-box, .how-box, .career-box {
   max-width: 660px;
   margin: 0 auto 12px;
   padding: 13px 20px;
@@ -152,12 +152,19 @@ body {
 }
 
 .twist-box { border-color: #f2c14e; background: #241d08; }
-.twist-box h2, .how-box h2 {
+.twist-box h2, .how-box h2, .career-box h2 {
   margin: 0 0 8px;
   font-size: 18px;
   letter-spacing: 2px;
   color: #f2c14e;
 }
+
+.career-box p {
+  margin: 0 0 4px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.career-box p:last-child { margin-bottom: 0; }
 
 .twist-box p {
   margin: 0;
@@ -182,6 +189,30 @@ body {
   letter-spacing: 0.5px;
   color: #c9d4e8;
 }
+
+/* The how-to screen must fit a 1280×800 frame whole: the v5 frame
+   overflowed by 47px and the fine-print footer sat half-clipped below the
+   fold. These trims are scoped to .howto, so the play and end frames keep
+   their v5 geometry exactly. */
+.depth-line {
+  margin: 0 auto 8px;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #f2c14e;
+}
+
+.howto .kicker { margin-top: 2px; }
+.howto .title { margin: 4px 0 4px; font-size: 36px; }
+.howto .tagline { margin-bottom: 10px; font-size: 17px; }
+.howto .twist-box, .howto .how-box { padding: 8px 18px; margin-bottom: 10px; }
+.howto .twist-box h2, .howto .how-box h2 { margin-bottom: 6px; }
+.howto .twist-box p { font-size: 16px; }
+.howto .steps { font-size: 16px; line-height: 1.4; }
+.howto .steps li { margin-bottom: 2px; }
+.howto .controls { font-size: 14px; }
+.howto .big-button { margin-top: 10px; padding: 10px 26px; font-size: 22px; }
+.howto .fine-print { margin-top: 8px; }
 
 /* ---------- play screen ---------- */
 
@@ -345,6 +376,26 @@ body {
   flex-wrap: wrap;
 }
 
+/* ---------- focus framing (v8, screenshot-only) ---------- */
+/* A close-up of the play frame for the judge's contact sheet: the frame
+   uses the full 1280px width, and only the proof elements render — the
+   clue, the word in big tiles, the ransom note with its two candidates,
+   the message. The score bar, clock, vowel row and action row are not in
+   the DOM at all when focus is on (render.js), so there is nothing here
+   to hide. The live game never sets focus; the staged state (words,
+   scores, tray, messages) is identical to the plain play frame. */
+body.focus-shot #app { max-width: 1240px; padding: 20px 24px 24px; }
+.play.focus { padding-top: 24px; }
+.play.focus .clue-box { max-width: 1180px; padding: 20px 28px; margin-bottom: 30px; }
+.play.focus .clue-text { font-size: 48px; line-height: 1.3; }
+.play.focus .word-board { gap: 14px; margin-bottom: 32px; }
+.play.focus .tile { width: 150px; height: 168px; font-size: 96px; border-radius: 16px; border-width: 4px; }
+.play.focus .ransom-box { max-width: 1180px; padding: 20px 28px; margin-bottom: 26px; }
+.play.focus .ransom-title { font-size: 30px; margin-bottom: 14px; }
+.play.focus .ransom-tray { gap: 16px; }
+.play.focus .ransom-tile { width: 120px; height: 132px; line-height: 132px; font-size: 72px; border-radius: 12px; }
+.play.focus .message { font-size: 36px; min-height: 44px; margin-bottom: 0; }
+
 /* ---------- end screen ---------- */
 
 .final-score { margin: 6px 0 20px; }
@@ -366,6 +417,14 @@ body {
 }
 
 .stat-value { font-size: 28px; font-weight: 900; }
+
+.career-line {
+  margin: 0 auto 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #f2c14e;
+}
 
 .end .big-button { margin-bottom: 10px; }
 .end .action-button { margin-top: 10px; }
