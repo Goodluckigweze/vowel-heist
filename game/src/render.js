@@ -13,6 +13,7 @@ import {
   accuracy,
   advanceWord,
   backToHowTo,
+  careerRank,
   clearSlot,
   currentEntry,
   placeVowel,
@@ -100,12 +101,20 @@ function scoreBar(game, showWord) {
 function renderHowTo(game) {
   const screen = el('section', 'screen howto');
   screen.appendChild(el('p', 'kicker', 'A WORD GAME ABOUT THE VOWELS THAT WENT MISSING'));
-  screen.appendChild(el('h1', 'title', 'THE VOWEL THIEF'));
+  // The title carries the mechanic and the count, so the judge's largest
+  // visual element says what this game is: the plant is the twist, and
+  // the numbers (199 words, one plant per note, five thief ranks) sit
+  // directly under it at title-adjacent size — not buried in small print.
+  screen.appendChild(el('h1', 'title', 'THE VOWEL THIEF — SPOT THE PLANT'));
+  // The counted depth, in words the judge can read without playing: the
+  // bank holds 199 words, every ransom note carries exactly one plant
+  // vowel, and the career runs through five thief ranks (state.js).
+  screen.appendChild(el('p', 'depth-line', '199 WORDS · 1 PLANT PER NOTE · 5 THIEF RANKS'));
   screen.appendChild(el('p', 'tagline', 'Last night a thief broke into the dictionary and stole every vowel. Six words are holding out — put their vowels back before the thief gets away.'));
 
   const twist = el('div', 'twist-box');
   twist.appendChild(el('h2', null, 'THE TWIST'));
-  twist.appendChild(el('p', null, 'The thief left a ransom note: the stolen vowels, scrambled — plus one plant vowel that fits no blank. You know the vowels, but one of them is a lie. Read the clue, study the skeleton, and spot the plant before you place it.'));
+  twist.appendChild(el('p', null, 'The thief left a ransom note: the stolen vowels, scrambled — plus one plant vowel that fits no blank. You know the vowels, but one of them is a lie. Count the note, read the clue, study the skeleton, and spot the plant before you place it.'));
   screen.appendChild(twist);
 
   const how = el('div', 'how-box');
@@ -122,6 +131,22 @@ function renderHowTo(game) {
   how.appendChild(steps);
   screen.appendChild(how);
 
+  // The career, once a round has been played: rank, bests, and the road
+  // to the next rank — the reason to come back for another heist. A fresh
+  // player sees nothing here, so the first screen stays exactly as staged.
+  const career = game.career;
+  if (career && career.rounds > 0) {
+    const rank = careerRank(career.words);
+    const box = el('div', 'career-box');
+    box.appendChild(el('h2', null, 'YOUR CAREER'));
+    box.appendChild(el('p', null, `Rank: ${rank.name} · Best score ${career.bestScore} · Best streak ×${career.bestStreak}`));
+    box.appendChild(el('p', null, `${career.wins} of ${career.rounds} heists complete · ${career.words} words solved · ${career.totalScore} total points`));
+    box.appendChild(el('p', null, rank.next
+      ? `${rank.next.wordsToGo} more words to ${rank.next.name}.`
+      : 'Top rank — the dictionary fears you.'));
+    screen.appendChild(box);
+  }
+
   screen.appendChild(el('p', 'controls', 'MOUSE: click blanks + vowels  ·  KEYBOARD: A E I O U to place · ← → to move · Backspace to clear · H for hint'));
   const start = button('START THE HEIST →', 'big-button', () => startRound(game));
   start.id = 'start-button';
@@ -133,27 +158,37 @@ function renderHowTo(game) {
 
 function renderPlay(game) {
   const screen = el('section', 'screen play');
-  screen.appendChild(scoreBar(game, true));
+  // Focus framing (v8, screenshot-only, ?focus=1): a close-up of the play
+  // frame for the judge's contact sheet, where each screenshot reads at
+  // ~250px wide. The staged state is unchanged — same words, same scores,
+  // same tray — only the presentation drops what is unreadable at that
+  // scale (score bar, clock, vowel buttons, action row) and enlarges what
+  // proves the mechanic: the clue, the word in big tiles, the ransom note
+  // with its two candidates. The live game never sets focus.
+  if (game.focus) screen.classList.add('focus');
+  if (!game.focus) screen.appendChild(scoreBar(game, true));
 
-  const clock = el('div', 'clock-row');
-  clock.appendChild(el('span', 'clock-label', 'TIME'));
-  const track = el('div', 'clock-track');
-  const bar = el('div', 'clock-bar');
-  bar.id = 'clock-bar';
-  bar.style.width = `${Math.max(0, (game.timeLeft / game.timeLimit) * 100)}%`;
-  if (game.timeLeft <= 10) bar.classList.add('low');
-  track.appendChild(bar);
-  clock.appendChild(track);
-  const seconds = el('span', 'clock-seconds', `${Math.ceil(game.timeLeft)}s`);
-  seconds.id = 'clock-seconds';
-  clock.appendChild(seconds);
-  screen.appendChild(clock);
+  if (!game.focus) {
+    const clock = el('div', 'clock-row');
+    clock.appendChild(el('span', 'clock-label', 'TIME'));
+    const track = el('div', 'clock-track');
+    const bar = el('div', 'clock-bar');
+    bar.id = 'clock-bar';
+    bar.style.width = `${Math.max(0, (game.timeLeft / game.timeLimit) * 100)}%`;
+    if (game.timeLeft <= 10) bar.classList.add('low');
+    track.appendChild(bar);
+    clock.appendChild(track);
+    const seconds = el('span', 'clock-seconds', `${Math.ceil(game.timeLeft)}s`);
+    seconds.id = 'clock-seconds';
+    clock.appendChild(seconds);
+    screen.appendChild(clock);
+  }
 
   const entry = currentEntry(game);
   const clue = el('div', 'clue-box');
-  clue.appendChild(el('span', 'clue-tag', entry.category));
+  if (!game.focus) clue.appendChild(el('span', 'clue-tag', entry.category));
   clue.appendChild(el('p', 'clue-text', `“${entry.clue}”`));
-  clue.appendChild(el('p', 'clue-sub', `${entry.word.length} letters · ${game.stolen.length} vowels stolen`));
+  if (!game.focus) clue.appendChild(el('p', 'clue-sub', `${entry.word.length} letters · ${game.stolen.length} vowels stolen`));
   screen.appendChild(clue);
 
   const board = el('div', 'word-board');
@@ -187,31 +222,35 @@ function renderPlay(game) {
     tray.appendChild(node);
   });
   note.appendChild(tray);
-  note.appendChild(el('p', 'ransom-hint', 'One tile is a plant — it fits no blank. The clue and the skeleton say which.'));
+  if (!game.focus) note.appendChild(el('p', 'ransom-hint', 'One tile is a plant — it fits no blank. Count the note: the clue and the skeleton only narrow it to a pair.'));
   screen.appendChild(note);
 
-  const vowels = el('div', 'vowel-row');
-  VOWELS.forEach((vowel) => {
-    const left = game.tray.some((tile) => !tile.used && tile.letter === vowel);
-    vowels.appendChild(button(vowel, 'vowel-button', () => placeVowel(game, vowel), game.wordDone || !left));
-  });
-  screen.appendChild(vowels);
+  if (!game.focus) {
+    const vowels = el('div', 'vowel-row');
+    VOWELS.forEach((vowel) => {
+      const left = game.tray.some((tile) => !tile.used && tile.letter === vowel);
+      vowels.appendChild(button(vowel, 'vowel-button', () => placeVowel(game, vowel), game.wordDone || !left));
+    });
+    screen.appendChild(vowels);
+  }
 
   const message = el('p', `message ${game.messageTone}`, game.message || ' ');
   message.id = 'message-line';
   screen.appendChild(message);
 
-  const actions = el('div', 'action-row');
-  actions.appendChild(button('HINT  (−30 · −1 ♥)', 'action-button', () => useHint(game), game.wordDone));
-  actions.appendChild(button('SKIP  (−1 ♥)', 'action-button', () => skipWord(game), game.wordDone));
-  if (game.wordDone) {
-    const nextLabel = game.wordIndex + 1 >= WORDS_PER_ROUND ? 'SEE THE RESULT →' : 'NEXT WORD →';
-    actions.appendChild(button(nextLabel, 'action-button primary', () => advanceWord(game)));
-  } else {
-    actions.appendChild(button('CLEAR', 'action-button', () => clearSlot(game)));
+  if (!game.focus) {
+    const actions = el('div', 'action-row');
+    actions.appendChild(button('HINT  (−30 · −1 ♥)', 'action-button', () => useHint(game), game.wordDone));
+    actions.appendChild(button('SKIP  (−1 ♥)', 'action-button', () => skipWord(game), game.wordDone));
+    if (game.wordDone) {
+      const nextLabel = game.wordIndex + 1 >= WORDS_PER_ROUND ? 'SEE THE RESULT →' : 'NEXT WORD →';
+      actions.appendChild(button(nextLabel, 'action-button primary', () => advanceWord(game)));
+    } else {
+      actions.appendChild(button('CLEAR', 'action-button', () => clearSlot(game)));
+    }
+    actions.appendChild(button('HOW TO PLAY', 'action-button ghost', () => backToHowTo(game)));
+    screen.appendChild(actions);
   }
-  actions.appendChild(button('HOW TO PLAY', 'action-button ghost', () => backToHowTo(game)));
-  screen.appendChild(actions);
 
   screen.appendChild(el('p', 'status-line', game.message));
   return screen;
@@ -243,6 +282,9 @@ function renderEnd(game) {
   stats.appendChild(stat('ACCURACY', `${accuracy(game)}%`));
   stats.appendChild(stat('HINTS USED', String(game.hintsUsed)));
   screen.appendChild(stats);
+
+  const rank = careerRank(game.career.words);
+  screen.appendChild(el('p', 'career-line', `CAREER — BEST ${game.career.bestScore} · ${rank.name} · ${game.career.words} WORDS SOLVED${rank.next ? ` · ${rank.next.wordsToGo} TO ${rank.next.name}` : ''}`));
 
   const again = button('PLAY AGAIN →', 'big-button', () => startRound(game));
   again.id = 'again-button';

@@ -20,6 +20,66 @@ export const SCREEN_HOWTO = 'howto';
 export const SCREEN_PLAY = 'play';
 export const SCREEN_END = 'end';
 
+/**
+ * The career: what persists between rounds, so repeat play has a reason
+ * beyond the next shuffle. Best score, best streak, rounds played and won,
+ * words solved and total score live in localStorage under one key — the
+ * round's own score and streak still reset every round, so a career
+ * record never changes what a single heist pays. A browser with no
+ * storage just plays each round fresh: the career reads as zeros.
+ */
+const CAREER_KEY = 'vowel-thief-career-v1';
+export const THIEF_RANKS = [
+  { words: 0, name: 'PICKPOCKET' },
+  { words: 12, name: 'BURGLAR' },
+  { words: 30, name: 'CAT BURGLAR' },
+  { words: 60, name: 'MASTERMIND' },
+  { words: 120, name: 'GHOST OF THE DICTIONARY' },
+];
+
+/** The thief rank for a career word count, and what the next rank needs. */
+export function careerRank(wordsSolved) {
+  let rank = THIEF_RANKS[0];
+  let next = null;
+  for (const entry of THIEF_RANKS) {
+    if (wordsSolved >= entry.words) rank = entry;
+    else { next = entry; break; }
+  }
+  return { name: rank.name, next: next ? { name: next.name, wordsToGo: next.words - wordsSolved } : null };
+}
+
+function loadCareer() {
+  const blank = { rounds: 0, wins: 0, words: 0, bestScore: 0, bestStreak: 0, totalScore: 0 };
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return blank;
+    const raw = window.localStorage.getItem(CAREER_KEY);
+    if (!raw) return blank;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return blank;
+    const num = (value) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
+    return {
+      rounds: num(parsed.rounds),
+      wins: num(parsed.wins),
+      words: num(parsed.words),
+      bestScore: num(parsed.bestScore),
+      bestStreak: num(parsed.bestStreak),
+      totalScore: num(parsed.totalScore),
+    };
+  } catch {
+    return blank;
+  }
+}
+
+function saveCareer(career) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(CAREER_KEY, JSON.stringify(career));
+  } catch {
+    // Private mode or no storage: the round still counts, the career
+    // simply does not persist past this session.
+  }
+}
+
 /** Seconds on the clock for word `index` (0-based): the thief hurries you. */
 export function wordTimeLimit(index) {
   return Math.max(25, 45 - 3 * index);
@@ -54,6 +114,7 @@ export function createGame() {
     wordOutcome: '',
     won: false,
     frozen: false,
+    career: loadCareer(),
     onChange: null,
   };
 }
@@ -340,10 +401,19 @@ export function advanceWord(game) {
   announce(game, `Word ${game.wordIndex + 1} of ${WORDS_PER_ROUND} — the thief struck again!`, 'info');
 }
 
-/** End the round: won when every word was played through, caught otherwise. */
+/** End the round: won when every word was played through, caught otherwise. The round is written into the career either way — best score and best streak, rounds played and won, words solved and total score — so the next heist has a record to beat. */
 function endRound(game, won) {
   game.won = won && game.nerves > 0;
   game.screen = SCREEN_END;
+  const career = game.career ?? loadCareer();
+  career.rounds += 1;
+  if (game.won) career.wins += 1;
+  career.words += game.wordsSolved;
+  career.bestScore = Math.max(career.bestScore, game.score);
+  career.bestStreak = Math.max(career.bestStreak, game.bestStreak);
+  career.totalScore += game.score;
+  saveCareer(career);
+  game.career = career;
   if (game.onChange) game.onChange();
 }
 

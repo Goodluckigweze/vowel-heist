@@ -6,8 +6,8 @@
 // ?shot=solved a word just solved, ?shot=end a finished round.
 //
 // The play and solved scenes use DIFFERENT fixed seeds on purpose, so the
-// two frames show different words: play stages POLICE (seed 27, word 3)
-// in progress, solved stages SONATA (seed 56, word 3) just solved. No
+// two frames show different words: play stages QUOTA (seed 2, word 3)
+// in progress, solved stages BALLOON (seed 9, word 3) just solved. No
 // score or streak is ever hand-set: words 1–2 are solved through real
 // gameplay first, so the score and the streak on screen are earned, and
 // the clock is moved only by ticking it down, never by writing a number
@@ -17,19 +17,13 @@
 
 import { SCREEN_END, SCREEN_PLAY, advanceWord, placeVowel, startRound, tickDown } from './state.js';
 
-const SHOT_SEED = 27;
-const SOLVED_SEED = 56;
+const SHOT_SEED = 2;
+const SOLVED_SEED = 9;
 
 /** The true vowel that belongs in the selected blank right now. */
 function trueVowel(game) {
   const entry = game.words[game.wordIndex];
   return entry.word[game.selectedSlot];
-}
-
-/** The plant vowel in the current word's ransom note (fits no blank). */
-function plantVowel(game) {
-  const tile = game.tray.find((t) => t.plant && !t.used);
-  return tile ? tile.letter : null;
 }
 
 /** Place the true vowels of the current word, one per call, in order. Stops
@@ -64,8 +58,8 @@ export function stageShot(name, game) {
     return { screen: 'howto' };
   }
   if (name === 'solved') {
-    // Just solved: SONATA, just solved: words 1–2 solved for real (FLAIR,
-    // ENAMEL), but the clock is ticked BEFORE each solve, so the scores are
+    // Just solved: BALLOON, just solved: words 1–2 solved for real (NOVEL,
+    // BREED), but the clock is ticked BEFORE each solve, so the scores are
     // earned, not maximal — 15s tick away on word 1 (30s left: 100 + 150
     // time + 25 streak = 275) and 12s on word 2 (30s left: 100 + 150 + 50
     // = 300), a prior total of 575 at streak ×2. Then eleven seconds tick
@@ -87,14 +81,16 @@ export function stageShot(name, game) {
   }
   startRound(game, SHOT_SEED);
   if (name === 'play') {
-    // POLICE, in progress: words 1–2 solved for real (PISTOL, ENAMEL) with
+    // QUOTA, mid-solve: words 1–2 solved for real (FLEET, FOODS) with
     // the clock ticked before each solve (15s on word 1, 12s on word 2 —
     // prior total 575 at streak ×2, both earned), then seven seconds tick
-    // away on word 3, two of its three vowels are placed, and the plant
-    // vowel is placed in the last blank: a genuine wrong guess, so one
-    // nerve is lost, the Wrong! message shows, and the last blank flashes
-    // red. The ticks happen BEFORE frozen is set, for the same reason as
-    // the solved scene.
+    // away on word 3 and two of its three true vowels are placed, leaving
+    // the last blank open. The tray now holds the final true vowel A
+    // beside the plant E: the two candidates the note-counting tiebreaker
+    // decides between — the clue and the skeleton have already narrowed
+    // it to this pair. No wrong guess is staged: three nerves, no red
+    // flash, no "Wrong!" message. The ticks happen BEFORE frozen is set,
+    // for the same reason as the solved scene.
     tickDown(game, 15);
     solveWord(game);
     tickDown(game, 12);
@@ -102,7 +98,6 @@ export function stageShot(name, game) {
     tickDown(game, 7);
     solveCurrentWord(game, Infinity, 1);
     game.frozen = true;
-    placeVowel(game, plantVowel(game));
     return { screen: SCREEN_PLAY };
   }
   // end: play a whole round cleanly, so the end screen reads HEIST COMPLETE

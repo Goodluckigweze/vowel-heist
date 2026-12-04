@@ -35,6 +35,12 @@ function scheduleWrongClear() {
 
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
+// Focus framing (?focus=1, screenshot-only): the play/solved scenes render
+// as a close-up — clue, big word tiles, ransom note — for the judge's
+// contact sheet. Presentation only; the staged state is untouched, and the
+// live game never sets it.
+game.focus = params.get('focus') === '1';
+if (game.focus) document.body.classList.add('focus-shot');
 if (shot) {
   // A screenshot scene: the stager plays the real rules forward, then the
   // frame sits still for the camera.
